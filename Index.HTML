@@ -1,0 +1,767 @@
+# Streamswitch_demo<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a12" />
+  <title>StreamSwitch</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #0a0a12;
+      color: #f0f0f8;
+      font-family: 'Outfit', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: #1e1e2e; border-radius: 2px; }
+
+```
+/* ── Layout ── */
+.app { max-width: 480px; margin: 0 auto; min-height: 100vh; }
+.screen { padding: 0 16px 96px; animation: fadeUp .25s ease forwards; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Nav ── */
+.nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px;
+  background: rgba(10,10,18,.95);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #1a1a28;
+  display: flex;
+  padding: 8px 0 max(env(safe-area-inset-bottom), 10px);
+  z-index: 100;
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: none; border: none; cursor: pointer;
+  font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 600;
+  color: #3a3a5a; padding: 6px 4px; transition: color .15s;
+  position: relative;
+}
+.nav-btn.active { color: #00e5a0; }
+.nav-btn svg { width: 22px; height: 22px; }
+.nav-lock {
+  position: absolute; top: 4px; right: calc(50% - 16px);
+  width: 12px; height: 12px;
+}
+.nav-lock svg { width: 12px; height: 12px; stroke: #f7c948; }
+
+/* ── Page header ── */
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 0 16px;
+}
+.page-title { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; }
+
+/* ── Cards ── */
+.card {
+  background: #13131e;
+  border: 1px solid #1a1a28;
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+
+/* ── Buttons ── */
+.btn {
+  font-family: 'Outfit', sans-serif; font-weight: 700; border: none;
+  cursor: pointer; border-radius: 12px; display: inline-flex;
+  align-items: center; justify-content: center; gap: 6px;
+  transition: all .14s; line-height: 1;
+}
+.btn:active { transform: scale(.96); }
+.btn-primary { background: #00e5a0; color: #0a0a12; padding: 12px 20px; font-size: 14px; }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-ghost { background: #1a1a28; color: #f0f0f8; padding: 10px 16px; font-size: 13px; }
+.btn-ghost:hover { background: #22223a; }
+.btn-danger { background: #2a0e1a; color: #ff3b5c; padding: 8px 12px; font-size: 12px; }
+.btn-sm { padding: 8px 14px !important; font-size: 12px !important; border-radius: 10px !important; }
+.btn-icon {
+  background: #1a1a28; border: none; cursor: pointer; border-radius: 9px;
+  width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  transition: all .14s; color: #3a3a5a; flex-shrink: 0;
+}
+.btn-icon svg { width: 15px; height: 15px; }
+.btn-icon:hover { background: #22223a; color: #f0f0f8; }
+.btn-icon.del:hover { background: #2a0e1a; color: #ff3b5c; }
+.btn-icon.warn { color: #ff6b35; background: #1e1000; }
+
+/* ── Form elements ── */
+.input {
+  width: 100%; background: #0a0a12; border: 1px solid #1a1a28;
+  border-radius: 11px; color: #f0f0f8;
+  font-family: 'Outfit', sans-serif; font-size: 15px;
+  padding: 12px 14px; outline: none; transition: border-color .16s;
+  -webkit-appearance: none;
+}
+.input:focus { border-color: #00e5a0; }
+.input option { background: #13131e; }
+.label { display: block; font-size: 12px; font-weight: 600; color: #3a3a5a; margin-bottom: 5px; }
+.field { margin-bottom: 12px; }
+
+/* ── Toggle ── */
+.toggle {
+  width: 44px; height: 24px; border-radius: 12px; border: none;
+  cursor: pointer; position: relative; flex-shrink: 0;
+  transition: background .16s;
+}
+.toggle-thumb {
+  width: 18px; height: 18px; border-radius: 50%; background: white;
+  position: absolute; top: 3px; transition: left .16s;
+}
+
+/* ── Tags ── */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700;
+}
+.tag-green { background: #002a1a; color: #00e5a0; }
+.tag-orange { background: #1e1000; color: #ff6b35; }
+.tag-muted { background: #1a1a28; color: #3a3a5a; }
+.tag-gold { background: #1a1400; color: #f7c948; }
+
+/* ── Divider ── */
+.sep { height: 1px; background: #1a1a28; margin: 16px 0; }
+
+/* ── Empty state ── */
+.empty { text-align: center; padding: 48px 20px; color: #3a3a5a; }
+.empty-icon { font-size: 44px; margin-bottom: 14px; }
+.empty-title { font-size: 16px; font-weight: 700; color: #f0f0f8; margin-bottom: 6px; }
+.empty-sub { font-size: 13px; line-height: 1.5; }
+
+/* ── Sheet overlay ── */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.8);
+  z-index: 200; display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  background: #13131e; border-radius: 24px 24px 0 0;
+  border-top: 1px solid #1a1a28;
+  width: 100%; max-width: 480px;
+  padding: 20px 20px max(env(safe-area-inset-bottom), 24px);
+  max-height: 90vh; overflow-y: auto;
+}
+.sheet-handle { width: 36px; height: 4px; background: #1a1a28; border-radius: 2px; margin: 0 auto 20px; }
+
+/* ── Premium / Coming Soon ── */
+.premium-screen {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; padding: 40px 0;
+}
+.premium-badge {
+  background: linear-gradient(135deg, #f7c948, #ff9500);
+  color: #0a0a12; font-size: 12px; font-weight: 800;
+  padding: 5px 12px; border-radius: 20px; margin-bottom: 24px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.premium-icon { font-size: 64px; margin-bottom: 20px; }
+.premium-title { font-size: 26px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 10px; }
+.premium-sub { font-size: 14px; color: #3a3a5a; line-height: 1.6; margin-bottom: 28px; max-width: 300px; }
+.premium-benefits { width: 100%; text-align: left; margin-bottom: 28px; }
+.benefit {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: #0a0a12; border-radius: 12px;
+  margin-bottom: 8px; border: 1px solid #1a1a28;
+  font-size: 14px; font-weight: 600;
+}
+.benefit-dot { width: 8px; height: 8px; border-radius: 50%; background: #00e5a0; flex-shrink: 0; }
+.btn-notify {
+  background: linear-gradient(135deg, #f7c948, #ff9500);
+  color: #0a0a12; font-size: 15px; font-weight: 800;
+  padding: 15px 32px; border-radius: 14px; border: none;
+  cursor: pointer; width: 100%; transition: all .14s;
+}
+.btn-notify:active { transform: scale(.97); }
+.notify-msg { margin-top: 12px; font-size: 13px; color: #00e5a0; font-weight: 600; min-height: 20px; }
+
+/* ── Savings hero ── */
+.savings-hero {
+  background: linear-gradient(135deg, #001a10, #000d08);
+  border: 1px solid #004a30;
+  border-radius: 20px;
+  padding: 28px 24px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.savings-label { font-size: 13px; color: #3a8a6a; font-weight: 600; margin-bottom: 8px; }
+.savings-amount { font-size: 64px; font-weight: 900; color: #00e5a0; letter-spacing: -3px; line-height: 1; }
+.savings-sub { font-size: 13px; color: #3a8a6a; margin-top: 8px; }
+
+@media (min-width: 480px) {
+  .screen { padding: 0 24px 96px; }
+}
+```
+
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script>
+const { useState, useCallback, useMemo } = React;
+
+// ─── Storage ───────────────────────────────────────────────────────────────
+const LS = {
+get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+// ─── Helpers ───────────────────────────────────────────────────────────────
+const uid   = () => Math.random().toString(36).slice(2, 9);
+const euro  = (n) => `€${Number(n).toFixed(2).replace('.', ',')}`;
+
+// ─── Default data ──────────────────────────────────────────────────────────
+const DEF_SUBS = [
+{ id: ‘s1’, name: ‘Netflix’,  price: 17.99, active: true,  color: ‘#E50914’, icon: ‘🎬’ },
+{ id: ‘s2’, name: ‘Disney+’,  price: 13.99, active: true,  color: ‘#113CCF’, icon: ‘🏰’ },
+{ id: ‘s3’, name: ‘HBO Max’,  price: 15.99, active: false, color: ‘#7B2FBE’, icon: ‘👑’ },
+];
+const DEF_WL = [
+{ id: ‘w1’, title: ‘The Bear’,    platform: ‘Disney+’,  type: ‘Series’ },
+{ id: ‘w2’, title: ‘Oppenheimer’, platform: ‘Netflix’,  type: ‘Movie’  },
+];
+
+// ─── Icons (inline SVGs) ──────────────────────────────────────────────────
+const icons = {
+dashboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>`,
+subs:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,
+list:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="3" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="3" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>`,
+suggest:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="2" width="20" height="20" rx="2"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>`,
+planner:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+plus:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+trash:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`,
+pause:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
+play:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg>`,
+lock:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+x:         `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+};
+const Svg = ({ name, size = 20 }) => {
+const svg = icons[name];
+if (!svg) return null;
+const inner = svg.replace(/^<svg /, `<svg width="${size}" height="${size}" `);
+return React.createElement(‘span’, {
+style: { display: ‘inline-flex’, alignItems: ‘center’, width: size, height: size, flexShrink: 0 },
+dangerouslySetInnerHTML: { __html: inner }
+});
+};
+
+// ─── Toggle component ─────────────────────────────────────────────────────
+function Toggle({ on, onChange }) {
+return React.createElement(‘button’, {
+className: ‘toggle’,
+onClick: () => onChange(!on),
+style: { background: on ? ‘#00e5a0’ : ‘#1a1a28’ }
+},
+React.createElement(‘div’, {
+className: ‘toggle-thumb’,
+style: { left: on ? 23 : 3 }
+})
+);
+}
+
+// ─── Premium / Coming Soon screen ────────────────────────────────────────
+function PremiumScreen({ title, benefits }) {
+const [notified, setNotified] = useState(false);
+return React.createElement(‘div’, { className: ‘screen’ },
+React.createElement(‘div’, { className: ‘premium-screen’ },
+React.createElement(‘div’, { className: ‘premium-badge’ }, ‘✨ Premium Feature’),
+React.createElement(‘div’, { className: ‘premium-icon’ }, ‘🚀’),
+React.createElement(‘h2’, { className: ‘premium-title’ }, title),
+React.createElement(‘p’, { className: ‘premium-sub’ },
+‘StreamSwitch Premium is coming soon. Be the first to know when it launches.’
+),
+React.createElement(‘div’, { className: ‘premium-benefits’ },
+benefits.map((b, i) =>
+React.createElement(‘div’, { className: ‘benefit’, key: i },
+React.createElement(‘div’, { className: ‘benefit-dot’ }),
+b
+)
+)
+),
+React.createElement(‘button’, {
+className: ‘btn-notify’,
+onClick: () => setNotified(true),
+disabled: notified
+}, notified ? ‘✓ You're on the list!’ : ‘🔔 Notify me when it's ready’),
+React.createElement(‘p’, { className: ‘notify-msg’ },
+notified ? ‘We'll let you know when Premium launches.’ : ‘’
+)
+)
+);
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────
+function Dashboard({ subs }) {
+const activeSubs  = subs.filter(s => s.active);
+const pausedSubs  = subs.filter(s => !s.active);
+
+const totalMonthly  = activeSubs.reduce((t, s) => t + s.price, 0);
+const totalAnnual   = totalMonthly * 12;
+const pausedSavings = pausedSubs.reduce((t, s) => t + s.price * 12, 0);
+
+return React.createElement(‘div’, { className: ‘screen’ },
+// Header
+React.createElement(‘div’, { className: ‘page-header’ },
+React.createElement(‘h1’, { className: ‘page-title’ }, ‘Dashboard’)
+),
+
+```
+// Savings hero
+React.createElement('div', { className: 'savings-hero' },
+  React.createElement('p', { className: 'savings-label' }, 'You saved this year'),
+  React.createElement('div', { className: 'savings-amount' },
+    pausedSavings > 0 ? euro(pausedSavings) : '€0'
+  ),
+  React.createElement('p', { className: 'savings-sub' },
+    pausedSavings > 0
+      ? `By pausing ${pausedSubs.length} subscription${pausedSubs.length > 1 ? 's' : ''}`
+      : 'Pause subscriptions to start saving'
+  )
+),
+
+// Cost summary
+React.createElement('div', { className: 'card' },
+  React.createElement('p', { style: { fontSize: 12, color: '#3a3a5a', fontWeight: 600, marginBottom: 16, textTransform: 'uppercase', letterSpacing: '1px' } }, 'Cost overview'),
+
+  React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: 12 } },
+    React.createElement('span', { style: { color: '#3a3a5a', fontSize: 14 } }, 'Monthly'),
+    React.createElement('span', { style: { fontWeight: 800, fontSize: 20 } }, euro(totalMonthly))
+  ),
+  React.createElement('div', { className: 'sep', style: { margin: '12px 0' } }),
+  React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between' } },
+    React.createElement('span', { style: { color: '#3a3a5a', fontSize: 14 } }, 'Annual'),
+    React.createElement('span', { style: { fontWeight: 800, fontSize: 20, color: totalAnnual > 100 ? '#ff6b35' : '#f0f0f8' } }, euro(totalAnnual))
+  )
+),
+
+// Active subs quick view
+activeSubs.length > 0 && React.createElement('div', { className: 'card' },
+  React.createElement('p', { style: { fontSize: 12, color: '#3a3a5a', fontWeight: 600, marginBottom: 14, textTransform: 'uppercase', letterSpacing: '1px' } },
+    `Active (${activeSubs.length})`
+  ),
+  activeSubs.map((s, i) =>
+    React.createElement('div', {
+      key: s.id,
+      style: {
+        display: 'flex', alignItems: 'center', gap: 12,
+        paddingBottom: i < activeSubs.length - 1 ? 12 : 0,
+        marginBottom: i < activeSubs.length - 1 ? 12 : 0,
+        borderBottom: i < activeSubs.length - 1 ? '1px solid #1a1a28' : 'none'
+      }
+    },
+      React.createElement('div', {
+        style: {
+          width: 40, height: 40, borderRadius: 10,
+          background: s.color + '22', border: `1.5px solid ${s.color}44`,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 20, flexShrink: 0
+        }
+      }, s.icon),
+      React.createElement('span', { style: { flex: 1, fontWeight: 600, fontSize: 14 } }, s.name),
+      React.createElement('span', { style: { fontWeight: 700, fontSize: 15 } }, euro(s.price))
+    )
+  )
+),
+
+// Paused subs
+pausedSubs.length > 0 && React.createElement('div', { className: 'card' },
+  React.createElement('p', { style: { fontSize: 12, color: '#3a3a5a', fontWeight: 600, marginBottom: 14, textTransform: 'uppercase', letterSpacing: '1px' } },
+    `Paused (${pausedSubs.length}) — saving ${euro(pausedSavings)}/yr`
+  ),
+  pausedSubs.map((s, i) =>
+    React.createElement('div', {
+      key: s.id,
+      style: {
+        display: 'flex', alignItems: 'center', gap: 12, opacity: 0.5,
+        paddingBottom: i < pausedSubs.length - 1 ? 12 : 0,
+        marginBottom: i < pausedSubs.length - 1 ? 12 : 0,
+        borderBottom: i < pausedSubs.length - 1 ? '1px solid #1a1a28' : 'none'
+      }
+    },
+      React.createElement('div', {
+        style: {
+          width: 40, height: 40, borderRadius: 10,
+          background: '#1a1a28',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 20, flexShrink: 0
+        }
+      }, s.icon),
+      React.createElement('span', { style: { flex: 1, fontWeight: 600, fontSize: 14 } }, s.name),
+      React.createElement('span', { className: 'tag tag-orange' }, 'Paused')
+    )
+  )
+)
+```
+
+);
+}
+
+// ─── Subscriptions ────────────────────────────────────────────────────────
+function Subscriptions({ subs, setSubs }) {
+const [showSheet, setShowSheet] = useState(false);
+const [form, setForm]   = useState({ name: ‘’, price: ‘’, color: ‘#00e5a0’, icon: ‘📺’ });
+
+const upd = (k, v) => setForm(f => ({ …f, [k]: v }));
+
+const addSub = () => {
+if (!form.name.trim() || !form.price) return;
+const next = […subs, { id: uid(), name: form.name.trim(), price: parseFloat(form.price), active: true, color: form.color, icon: form.icon }];
+setSubs(next);
+LS.set(‘ss_subs’, next);
+setForm({ name: ‘’, price: ‘’, color: ‘#00e5a0’, icon: ‘📺’ });
+setShowSheet(false);
+};
+
+const toggle = (id) => {
+const next = subs.map(s => s.id === id ? { …s, active: !s.active } : s);
+setSubs(next);
+LS.set(‘ss_subs’, next);
+};
+
+const remove = (id) => {
+const next = subs.filter(s => s.id !== id);
+setSubs(next);
+LS.set(‘ss_subs’, next);
+};
+
+const EMOJI_OPTIONS = [‘🎬’,‘🏰’,‘👑’,‘🍎’,‘📦’,‘📺’,‘🎮’,‘🎵’,‘⚽’,‘🌍’];
+const COLOR_OPTIONS = [’#E50914’,’#113CCF’,’#7B2FBE’,’#888888’,’#00A8E0’,’#FF6B00’,’#00e5a0’,’#f7c948’];
+
+const pausedSavings = subs.filter(s => !s.active).reduce((t, s) => t + s.price * 12, 0);
+
+return React.createElement(‘div’, { className: ‘screen’ },
+React.createElement(‘div’, { className: ‘page-header’ },
+React.createElement(‘h1’, { className: ‘page-title’ }, ‘Subscriptions’),
+React.createElement(‘button’, { className: ‘btn btn-primary btn-sm’, onClick: () => setShowSheet(true) },
+React.createElement(Svg, { name: ‘plus’, size: 14 }), ’ Add’
+)
+),
+
+```
+// Summary bar
+subs.length > 0 && React.createElement('div', { className: 'card', style: { display: 'flex', justifyContent: 'space-between', padding: '14px 20px' } },
+  React.createElement('div', null,
+    React.createElement('p', { style: { fontSize: 11, color: '#3a3a5a', fontWeight: 600 } }, 'MONTHLY'),
+    React.createElement('p', { style: { fontWeight: 800, fontSize: 18 } },
+      euro(subs.filter(s => s.active).reduce((t, s) => t + s.price, 0))
+    )
+  ),
+  pausedSavings > 0 && React.createElement('div', { style: { textAlign: 'right' } },
+    React.createElement('p', { style: { fontSize: 11, color: '#3a3a5a', fontWeight: 600 } }, 'SAVED BY PAUSING'),
+    React.createElement('p', { style: { fontWeight: 800, fontSize: 18, color: '#00e5a0' } }, euro(pausedSavings) + '/yr')
+  )
+),
+
+// List
+subs.length === 0
+  ? React.createElement('div', { className: 'empty' },
+      React.createElement('div', { className: 'empty-icon' }, '💳'),
+      React.createElement('p', { className: 'empty-title' }, 'No subscriptions yet'),
+      React.createElement('p', { className: 'empty-sub' }, 'Add your streaming services to track costs.')
+    )
+  : subs.map(s =>
+      React.createElement('div', { key: s.id, className: 'card', style: { opacity: s.active ? 1 : 0.6 } },
+        React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } },
+          React.createElement('div', {
+            style: {
+              width: 48, height: 48, borderRadius: 12,
+              background: s.color + '22', border: `2px solid ${s.color}44`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 24, flexShrink: 0
+            }
+          }, s.icon),
+          React.createElement('div', { style: { flex: 1 } },
+            React.createElement('p', { style: { fontWeight: 700, fontSize: 15 } }, s.name),
+            React.createElement('p', { style: { fontSize: 13, color: '#3a3a5a', marginTop: 2 } },
+              euro(s.price) + '/mo · ' + euro(s.price * 12) + '/yr'
+            )
+          ),
+          React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+            React.createElement(Toggle, { on: s.active, onChange: () => toggle(s.id) }),
+            React.createElement('button', { className: 'btn-icon del', onClick: () => remove(s.id) },
+              React.createElement(Svg, { name: 'trash', size: 15 })
+            )
+          )
+        ),
+        !s.active && React.createElement('div', {
+          style: {
+            marginTop: 12, padding: '10px 14px',
+            background: '#001a10', borderRadius: 10, border: '1px solid #004a30'
+          }
+        },
+          React.createElement('p', { style: { fontSize: 13, color: '#00e5a0', fontWeight: 600 } },
+            `💰 Pausing saves you ${euro(s.price * 12)} per year`
+          )
+        )
+      )
+    ),
+
+// Add sheet
+showSheet && React.createElement('div', { className: 'overlay', onClick: e => e.target === e.currentTarget && setShowSheet(false) },
+  React.createElement('div', { className: 'sheet' },
+    React.createElement('div', { className: 'sheet-handle' }),
+    React.createElement('h3', { style: { fontWeight: 800, fontSize: 18, marginBottom: 20 } }, 'Add subscription'),
+
+    // Icon picker
+    React.createElement('div', { className: 'field' },
+      React.createElement('label', { className: 'label' }, 'Icon'),
+      React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+        EMOJI_OPTIONS.map(e =>
+          React.createElement('button', {
+            key: e,
+            onClick: () => upd('icon', e),
+            style: {
+              width: 40, height: 40, borderRadius: 10, border: 'none', cursor: 'pointer',
+              fontSize: 20, background: form.icon === e ? '#22223a' : '#1a1a28',
+              outline: form.icon === e ? '2px solid #00e5a0' : 'none'
+            }
+          }, e)
+        )
+      )
+    ),
+
+    // Color picker
+    React.createElement('div', { className: 'field' },
+      React.createElement('label', { className: 'label' }, 'Color'),
+      React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+        COLOR_OPTIONS.map(c =>
+          React.createElement('button', {
+            key: c,
+            onClick: () => upd('color', c),
+            style: {
+              width: 28, height: 28, borderRadius: '50%', border: 'none', cursor: 'pointer',
+              background: c,
+              outline: form.color === c ? '2px solid white' : '2px solid transparent',
+              outlineOffset: 2
+            }
+          })
+        )
+      )
+    ),
+
+    React.createElement('div', { className: 'field' },
+      React.createElement('label', { className: 'label' }, 'Name'),
+      React.createElement('input', {
+        className: 'input',
+        placeholder: 'e.g. Netflix',
+        value: form.name,
+        onChange: e => upd('name', e.target.value)
+      })
+    ),
+    React.createElement('div', { className: 'field' },
+      React.createElement('label', { className: 'label' }, 'Monthly price (€)'),
+      React.createElement('input', {
+        className: 'input',
+        type: 'text', inputMode: 'decimal',
+        placeholder: '17.99',
+        value: form.price,
+        onChange: e => upd('price', e.target.value)
+      })
+    ),
+
+    React.createElement('div', { style: { display: 'flex', gap: 8, marginTop: 8 } },
+      React.createElement('button', { className: 'btn btn-primary', style: { flex: 1, padding: '13px' }, onClick: addSub }, 'Add subscription'),
+      React.createElement('button', { className: 'btn btn-ghost', onClick: () => setShowSheet(false) }, 'Cancel')
+    )
+  )
+)
+```
+
+);
+}
+
+// ─── Watchlist ────────────────────────────────────────────────────────────
+function Watchlist({ watchlist, setWatchlist }) {
+const [showSheet, setShowSheet] = useState(false);
+const [form, setForm] = useState({ title: ‘’, platform: ‘’, type: ‘Movie’ });
+const upd = (k, v) => setForm(f => ({ …f, [k]: v }));
+
+const add = () => {
+if (!form.title.trim()) return;
+const next = […watchlist, { id: uid(), …form, title: form.title.trim() }];
+setWatchlist(next);
+LS.set(‘ss_wl’, next);
+setForm({ title: ‘’, platform: ‘’, type: ‘Movie’ });
+setShowSheet(false);
+};
+
+const remove = (id) => {
+const next = watchlist.filter(w => w.id !== id);
+setWatchlist(next);
+LS.set(‘ss_wl’, next);
+};
+
+const TYPE_ICONS = { Movie: ‘🎬’, Series: ‘📺’ };
+
+return React.createElement(‘div’, { className: ‘screen’ },
+React.createElement(‘div’, { className: ‘page-header’ },
+React.createElement(‘h1’, { className: ‘page-title’ }, ‘Watchlist’),
+React.createElement(‘button’, { className: ‘btn btn-primary btn-sm’, onClick: () => setShowSheet(true) },
+React.createElement(Svg, { name: ‘plus’, size: 14 }), ’ Add’
+)
+),
+
+```
+watchlist.length === 0
+  ? React.createElement('div', { className: 'empty' },
+      React.createElement('div', { className: 'empty-icon' }, '🎬'),
+      React.createElement('p', { className: 'empty-title' }, 'Nothing to watch yet'),
+      React.createElement('p', { className: 'empty-sub' }, 'Add movies and series to keep track of what you want to watch.')
+    )
+  : watchlist.map(w =>
+      React.createElement('div', { key: w.id, className: 'card', style: { display: 'flex', alignItems: 'center', gap: 12 } },
+        React.createElement('div', {
+          style: {
+            width: 48, height: 48, borderRadius: 12,
+            background: '#1a1a28',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 24, flexShrink: 0
+          }
+        }, TYPE_ICONS[w.type] || '🎬'),
+        React.createElement('div', { style: { flex: 1, minWidth: 0 } },
+          React.createElement('p', {
+            style: { fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+          }, w.title),
+          React.createElement('div', { style: { display: 'flex', gap: 6, marginTop: 5, flexWrap: 'wrap' } },
+            React.createElement('span', { className: 'tag tag-muted' }, w.type),
+            w.platform && React.createElement('span', { className: 'tag tag-muted' }, w.platform)
+          )
+        ),
+        React.createElement('button', { className: 'btn-icon del', onClick: () => remove(w.id) },
+          React.createElement(Svg, { name: 'trash', size: 15 })
+        )
+      )
+    ),
+
+// Add sheet
+showSheet && React.createElement('div', { className: 'overlay', onClick: e => e.target === e.currentTarget && setShowSheet(false) },
+  React.createElement('div', { className: 'sheet' },
+    React.createElement('div', { className: 'sheet-handle' }),
+    React.createElement('h3', { style: { fontWeight: 800, fontSize: 18, marginBottom: 20 } }, 'Add to watchlist'),
+
+    React.createElement('div', { className: 'field' },
+      React.createElement('label', { className: 'label' }, 'Title'),
+      React.createElement('input', {
+        className: 'input',
+        placeholder: 'e.g. The Bear',
+        value: form.title,
+        onChange: e => upd('title', e.target.value)
+      })
+    ),
+
+    React.createElement('div', { className: 'field' },
+      React.createElement('label', { className: 'label' }, 'Type'),
+      React.createElement('div', { style: { display: 'flex', gap: 8 } },
+        ['Movie', 'Series'].map(t =>
+          React.createElement('button', {
+            key: t,
+            className: 'btn btn-ghost',
+            style: {
+              flex: 1, padding: '11px',
+              background: form.type === t ? '#00e5a0' : '#1a1a28',
+              color: form.type === t ? '#0a0a12' : '#f0f0f8'
+            },
+            onClick: () => upd('type', t)
+          }, t === 'Movie' ? '🎬 Movie' : '📺 Series')
+        )
+      )
+    ),
+
+    React.createElement('div', { className: 'field' },
+      React.createElement('label', { className: 'label' }, 'Platform (optional)'),
+      React.createElement('input', {
+        className: 'input',
+        placeholder: 'e.g. Netflix, Disney+',
+        value: form.platform,
+        onChange: e => upd('platform', e.target.value)
+      })
+    ),
+
+    React.createElement('div', { style: { display: 'flex', gap: 8, marginTop: 8 } },
+      React.createElement('button', { className: 'btn btn-primary', style: { flex: 1, padding: '13px' }, onClick: add }, 'Add to list'),
+      React.createElement('button', { className: 'btn btn-ghost', onClick: () => setShowSheet(false) }, 'Cancel')
+    )
+  )
+)
+```
+
+);
+}
+
+// ─── App ──────────────────────────────────────────────────────────────────
+function App() {
+const [tab,       setTab]       = useState(‘dashboard’);
+const [subs,      setSubs]      = useState(() => LS.get(‘ss_subs’, DEF_SUBS));
+const [watchlist, setWatchlist] = useState(() => LS.get(‘ss_wl’,   DEF_WL));
+
+const NAV = [
+{ id: ‘dashboard’, label: ‘Dashboard’, icon: ‘dashboard’, premium: false },
+{ id: ‘subs’,      label: ‘Subs’,      icon: ‘subs’,      premium: false },
+{ id: ‘watchlist’, label: ‘Watchlist’, icon: ‘list’,      premium: false },
+{ id: ‘suggest’,   label: ‘Discover’,  icon: ‘suggest’,   premium: true  },
+{ id: ‘planner’,   label: ‘Planner’,   icon: ‘planner’,   premium: true  },
+];
+
+const renderScreen = () => {
+if (tab === ‘dashboard’) return React.createElement(Dashboard, { subs });
+if (tab === ‘subs’)      return React.createElement(Subscriptions, { subs, setSubs });
+if (tab === ‘watchlist’) return React.createElement(Watchlist, { watchlist, setWatchlist });
+if (tab === ‘suggest’)   return React.createElement(PremiumScreen, {
+title: ‘Discover What to Watch’,
+benefits: [
+‘Browse trending movies & series across platforms’,
+‘Filter by the services you already have’,
+‘Add anything to your watchlist in one tap’,
+]
+});
+if (tab === ‘planner’)   return React.createElement(PremiumScreen, {
+title: ‘Switch Planner’,
+benefits: [
+‘Plan which service to keep each month’,
+‘Rotate subscriptions around your watchlist’,
+‘Maximize savings with a smart 12-month plan’,
+]
+});
+};
+
+return React.createElement(‘div’, { className: ‘app’ },
+renderScreen(),
+
+```
+// Bottom nav
+React.createElement('nav', { className: 'nav' },
+  NAV.map(({ id, label, icon, premium }) =>
+    React.createElement('button', {
+      key: id,
+      className: `nav-btn${tab === id ? ' active' : ''}`,
+      onClick: () => setTab(id)
+    },
+      React.createElement('div', { style: { position: 'relative' } },
+        React.createElement(Svg, { name: icon, size: 22 }),
+        premium && React.createElement('div', { className: 'nav-lock' },
+          React.createElement(Svg, { name: 'lock', size: 12 })
+        )
+      ),
+      React.createElement('span', null, label)
+    )
+  )
+)
+```
+
+);
+}
+
+ReactDOM.createRoot(document.getElementById(‘root’)).render(React.createElement(App));
+</script>
+
+</body>
+</html>
